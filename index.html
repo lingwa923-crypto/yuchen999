@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百種蔬果配料閃卡生成器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* 列印優化樣式 */
+        @media print {
+            body {
+                background-color: #ffffff;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 15px !important;
+                padding: 0 !important;
+            }
+            .card-item {
+                break-inside: avoid;
+                box-shadow: none !important;
+                border: 2px solid #94a3b8 !important;
+                background-color: #fff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* 卡片懸停發光效果 */
+        .card-glow-veg:hover {
+            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.25);
+        }
+        .card-glow-fruit:hover {
+            box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.25);
+        }
+        .card-glow-ing:hover {
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+    <!-- 頂部導覽列 -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-400 to-teal-500 text-white p-2.5 rounded-2xl shadow-md">
+                    <i data-lucide="shopping-basket" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                        百種蔬果配料閃卡生成器
+                        <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-1 rounded-full">v2.3 寫實精校版</span>
+                    </h1>
+                    <p class="text-xs text-slate-500">每卡一物 • 專業SVG精細繪製 • 隨機100元內定價 • 支援列印與互動數學遊戲</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-center md:items-end gap-2.5">
+                <div class="text-sm font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full shadow-inner tracking-wide">
+                    (四海頤家日照中心-馮德威)
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="window.print()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-medium shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        列印/匯出 PDF
+                    </button>
+                    <button onclick="toggleGameMode()" id="gameToggleBtn" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium shadow-sm transition">
+                        <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                        開啟數學採購遊戲
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- 列印時顯示的專屬單位標示 -->
+        <div class="hidden print:block text-right text-sm font-bold text-slate-500 mb-4 pr-2">
+            (四海頤家日照中心-馮德威)
+        </div>
+
+        <!-- 遊戲儀表板 -->
+        <div id="gamePanel" class="no-print hidden mb-8 bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-3xl p-6 shadow-md relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 opacity-10 text-indigo-900 pointer-events-none">
+                <i data-lucide="calculator" class="w-48 h-48"></i>
+            </div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                        Math & Budgeting Game • 數學與理財挑戰
+                    </span>
+                    <h2 class="text-2xl font-black text-slate-800 mt-2">今日採購任務挑戰</h2>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="generateNewMission()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition flex items-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        換一個新任務
+                    </button>
+                </div>
+            </div>
+
+            <!-- 任務詳細卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-5 rounded-2xl border border-indigo-100 shadow-sm">
+                    <div class="text-xs text-slate-400 font-bold mb-1">目標任務</div>
+                    <div id="missionDesc" class="text-lg font-bold text-slate-800">載入中...</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-indigo-100 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold mb-1">我的購物車總額</div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="cartSum" class="text-3xl font-black text-indigo-600">$0</span>
+                            <span id="targetBudgetSpan" class="text-slate-500 text-sm">/ $0</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
+                        <div id="budgetProgress" class="bg-indigo-600 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-indigo-100 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold mb-1">已選食材數量</div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="cartCount" class="text-3xl font-black text-emerald-600">0</span>
+                            <span id="targetCountSpan" class="text-slate-500 text-sm">/ 0 件</span>
+                        </div>
+                    </div>
+                    <div id="gameStatusAlert" class="text-sm font-medium text-slate-500 mt-3 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i>
+                        <span>點擊下方任何卡片加入購物車</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 購物車商品欄 -->
+            <div class="mt-6 bg-white rounded-2xl p-4 border border-indigo-100 shadow-inner flex flex-wrap gap-2.5 items-center">
+                <span class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i> 購物籃：
+                </span>
+                <div id="cartItemsContainer" class="flex flex-wrap gap-2">
+                    <!-- 動態加入的購物車卡片 -->
+                </div>
+                <button onclick="clearCart()" class="text-xs font-medium text-red-500 hover:text-red-700 ml-auto transition">
+                    清空購物籃
+                </button>
+            </div>
+        </div>
+
+        <!-- 工具列與篩選器 -->
+        <div class="no-print bg-white border border-slate-200 rounded-3xl p-6 shadow-sm mb-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                
+                <!-- 搜尋 -->
+                <div class="lg:col-span-4 relative">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">尋找特定食材</label>
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                        <input type="text" id="searchInput" oninput="filterCards()" placeholder="搜尋：高麗菜、空心菜、金針菇..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <!-- 類別篩選 -->
+                <div class="lg:col-span-4">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">分類篩選 (總計 100 種)</label>
+                    <div class="flex bg-slate-100 p-1 rounded-2xl gap-1">
+                        <button onclick="setCategory('all')" id="cat-all" class="flex-1 py-2 text-xs font-bold rounded-xl bg-white text-slate-800 shadow-sm transition">全部</button>
+                        <button onclick="setCategory('vegetable')" id="cat-vegetable" class="flex-1 py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition">蔬菜 (35)</button>
+                        <button onclick="setCategory('fruit')" id="cat-fruit" class="flex-1 py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition">水果 (35)</button>
+                        <button onclick="setCategory('ingredient')" id="cat-ingredient" class="flex-1 py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition">配料 (30)</button>
+                    </div>
+                </div>
+
+                <!-- 快速設定 -->
+                <div class="lg:col-span-4 flex flex-col sm:flex-row gap-3">
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">定價管理</label>
+                        <button onclick="randomizePrices()" class="w-full flex items-center justify-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-2.5 rounded-2xl font-bold text-sm transition">
+                            <i data-lucide="coins" class="w-4 h-4"></i>
+                            重新隨機定價
+                        </button>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">卡片尺寸</label>
+                        <select id="sizeSelector" onchange="changeCardSize()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                            <option value="small">小 (適合列印/省紙)</option>
+                            <option value="medium" selected>中 (標準推薦)</option>
+                            <option value="large">大 (教學展示用)</option>
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 子工具列 -->
+            <div class="border-t border-slate-100 mt-6 pt-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4 text-xs text-slate-500">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 蔬菜 35 種 (SVG)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 水果 35 種 (SVG)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 配料 30 種 (SVG)</span>
+                    <span id="filteredCountText" class="font-bold text-indigo-600">已顯示 100/100 張</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="openCustomCardModal()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl transition flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> 自訂卡片
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 彈窗訊息 -->
+        <div id="toastMessage" class="hidden fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl z-50 flex items-center gap-3">
+            <span id="toastText">提示訊息</span>
+        </div>
+
+        <!-- 閃卡排列網格 -->
+        <div id="cardsGrid" class="print-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            <!-- 動態生成的卡片 -->
+        </div>
+
+    </main>
+
+    <!-- 新增自訂卡片彈窗 -->
+    <div id="customCardModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-lg font-black text-slate-800">新增自訂食物卡片</h3>
+                <button onclick="closeCustomCardModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="customCardForm" onsubmit="handleCustomCardSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">食物名稱 (中文)</label>
+                    <input type="text" id="customName" required placeholder="例如：黃金奇異果" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">英文名稱 (選填)</label>
+                    <input type="text" id="customEng" placeholder="例如：Golden Kiwi" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">類別</label>
+                        <select id="customCat" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+                            <option value="vegetable">蔬菜</option>
+                            <option value="fruit">水果</option>
+                            <option value="ingredient">配料</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">代表圖示 (Emoji)</label>
+                        <input type="text" id="customEmoji" required placeholder="🥝" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">指定售價 (100元以內)</label>
+                    <input type="number" id="customPrice" min="1" max="100" required placeholder="例如：45" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm transition">
+                    生成此卡片並加入
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript 資料庫與邏輯處理 -->
+    <script>
+        // --- 100 種蔬果配料資料庫 ---
+        const initialFoodsList = [
+            // === 蔬菜 Category (35種類) ===
+            { id: 1, name: "高麗菜", eng: "Cabbage", category: "vegetable", icon: "🥬" },
+            { id: 2, name: "空心菜", eng: "Water Spinach", category: "vegetable", icon: "🌱" },
+            { id: 3, name: "花椰菜", eng: "Broccoli", category: "vegetable", icon: "🥦" },
+            { id: 4, name: "紅蘿蔔", eng: "Carrot", category: "vegetable", icon: "🥕" },
+            { id: 5, name: "白蘿蔔", eng: "White Radish", category: "vegetable", icon: "🧅" },
+            { id: 6, name: "番茄", eng: "Tomato", category: "vegetable", icon: "🍅" },
+            { id: 7, name: "小黃瓜", eng: "Cucumber", category: "vegetable", icon: "🥒" },
+            { id: 8, name: "茄子", eng: "Eggplant", category: "vegetable", icon: "🍆" },
+            { id: 9, name: "青椒", eng: "Green Pepper", category: "vegetable", icon: "🫑" },
+            { id: 10, name: "洋蔥", eng: "Onion", category: "vegetable", icon: "🧅" },
+            { id: 11, name: "大蒜", eng: "Garlic", category: "vegetable", icon: "🧄" },
+            { id: 12, name: "辣椒", eng: "Chili", category: "vegetable", icon: "🌶️" },
+            { id: 13, name: "馬鈴薯", eng: "Potato", category: "vegetable", icon: "🥔" },
+            { id: 14, name: "地瓜", eng: "Sweet Potato", category: "vegetable", icon: "🍠" },
+            { id: 15, name: "玉米", eng: "Corn", category: "vegetable", icon: "🌽" },
+            { id: 16, name: "南瓜", eng: "Pumpkin", category: "vegetable", icon: "🎃" },
+            { id: 17, name: "香菇", eng: "Mushroom", category: "vegetable", icon: "🍄" },
+            { id: 18, name: "金針菇", eng: "Enoki Mushroom", category: "vegetable", icon: "🍄" },
+            { id: 19, name: "菠菜", eng: "Spinach", category: "vegetable", icon: "🌿" },
+            { id: 20, name: "萵苣", eng: "Lettuce", category: "vegetable", icon: "🥬" },
+            { id: 21, name: "蘆筍", eng: "Asparagus", category: "vegetable", icon: "🎍" },
+            { id: 22, name: "秋葵", eng: "Okra", category: "vegetable", icon: "🎋" },
+            { id: 23, name: "苦瓜", eng: "Bitter Melon", category: "vegetable", icon: "🥒" },
+            { id: 24, name: "絲瓜", eng: "Sponge Gourd", category: "vegetable", icon: "🍈" },
+            { id: 25, name: "冬瓜", eng: "Wax Gourd", category: "vegetable", icon: "🍉" },
+            { id: 26, name: "青蔥", eng: "Scallion", category: "vegetable", icon: "🌱" },
+            { id: 27, name: "生薑", eng: "Ginger", category: "vegetable", icon: "🫚" },
+            { id: 28, name: "韭菜", eng: "Leek", category: "vegetable", icon: "🌿" },
+            { id: 29, name: "芹菜", eng: "Celery", category: "vegetable", icon: "🥬" },
+            { id: 30, name: "九層塔", eng: "Basil", category: "vegetable", icon: "🍃" },
+            { id: 31, name: "香菜", eng: "Coriander", category: "vegetable", icon: "☘️" },
+            { id: 32, name: "豆芽菜", eng: "Bean Sprouts", category: "vegetable", icon: "🌱" },
+            { id: 33, name: "四季豆", eng: "Green Bean", category: "vegetable", icon: "🫛" },
+            { id: 34, name: "甜椒", eng: "Bell Pepper", category: "vegetable", icon: "🫑" },
+            { id: 35, name: "青江菜", eng: "Bok Choy", category: "vegetable", icon: "🥬" },
+
+            // === 水果 Category (35種類) ===
+            { id: 36, name: "蘋果", eng: "Apple", category: "fruit", icon: "🍎" },
+            { id: 37, name: "香蕉", eng: "Banana", category: "fruit", icon: "🍌" },
+            { id: 38, name: "柳丁", eng: "Orange", category: "fruit", icon: "🍊" },
+            { id: 39, name: "草莓", eng: "Strawberry", category: "fruit", icon: "🍓" },
+            { id: 40, name: "葡萄", eng: "Grape", category: "fruit", icon: "🍇" },
+            { id: 41, name: "西瓜", eng: "Watermelon", category: "fruit", icon: "🍉" },
+            { id: 42, name: "鳳梨", eng: "Pineapple", category: "fruit", icon: "🍍" },
+            { id: 43, name: "芒果", eng: "Mango", category: "fruit", icon: "🥭" },
+            { id: 44, name: "水蜜桃", eng: "Peach", category: "fruit", icon: "🍑" },
+            { id: 45, name: "奇異果", eng: "Kiwi", category: "fruit", icon: "🥝" },
+            { id: 46, name: "櫻桃", eng: "Cherry", category: "fruit", icon: "🍒" },
+            { id: 47, name: "藍莓", eng: "Blueberry", category: "fruit", icon: "🫐" },
+            { id: 48, name: "檸檬", eng: "Lemon", category: "fruit", icon: "🍋" },
+            { id: 49, name: "芭樂", eng: "Guava", category: "fruit", icon: "🍏" },
+            { id: 50, name: "木瓜", eng: "Papaya", category: "fruit", icon: "🥭" },
+            { id: 51, name: "哈密瓜", eng: "Melon", category: "fruit", icon: "🍈" },
+            { id: 52, name: "蓮霧", eng: "Wax Apple", category: "fruit", icon: "🍎" },
+            { id: 53, name: "荔枝", eng: "Lychee", category: "fruit", icon: "🍒" },
+            { id: 54, name: "龍眼", eng: "Longan", category: "fruit", icon: "🟤" },
+            { id: 55, name: "酪梨", eng: "Avocado", category: "fruit", icon: "🥑" },
+            { id: 56, name: "椰子", eng: "Coconut", category: "fruit", icon: "🥥" },
+            { id: 57, name: "百香果", eng: "Passion Fruit", category: "fruit", icon: "🟣" },
+            { id: 58, name: "葡萄柚", eng: "Grapefruit", category: "fruit", icon: "🍊" },
+            { id: 59, name: "火龍果", eng: "Dragon Fruit", category: "fruit", icon: "🌵" },
+            { id: 60, name: "楊桃", eng: "Starfruit", category: "fruit", icon: "⭐" },
+            { id: 61, name: "柿子", eng: "Persimmon", category: "fruit", icon: "🍅" },
+            { id: 62, name: "枇杷", eng: "Loquat", category: "fruit", icon: "🟡" },
+            { id: 63, name: "李子", eng: "Plum", category: "fruit", icon: "🍑" },
+            { id: 64, name: "桑椹", eng: "Mulberry", category: "fruit", icon: "🫐" },
+            { id: 65, name: "石榴", eng: "Pomegranate", category: "fruit", icon: "🍎" },
+            { id: 66, name: "萊姆", eng: "Lime", category: "fruit", icon: "🍋" },
+            { id: 67, name: "金桔", eng: "Kumquat", category: "fruit", icon: "🟡" },
+            { id: 68, name: "蔓越莓", eng: "Cranberry", category: "fruit", icon: "🍒" },
+            { id: 69, name: "水梨", eng: "Pear", category: "fruit", icon: "🍐" },
+            { id: 70, name: "釋迦", eng: "Sugar Apple", category: "fruit", icon: "🟢" },
+
+            // === 配料/調味料 Category (30種類) ===
+            { id: 71, name: "起司", eng: "Cheese", category: "ingredient", icon: "🧀" },
+            { id: 72, name: "雞蛋", eng: "Egg", category: "ingredient", icon: "🥚" },
+            { id: 73, name: "豆腐", eng: "Tofu", category: "ingredient", icon: "⬜" },
+            { id: 74, name: "火腿", eng: "Ham", category: "ingredient", icon: "🥩" },
+            { id: 75, name: "培根", eng: "Bacon", category: "ingredient", icon: "🥓" },
+            { id: 76, name: "貢丸", eng: "Meatball", category: "ingredient", icon: "🟤" },
+            { id: 77, name: "蟹肉棒", eng: "Crab Stick", category: "ingredient", icon: "🦀" },
+            { id: 78, name: "蛤蜊", eng: "Clam", category: "ingredient", icon: "🐚" },
+            { id: 79, name: "蝦子", eng: "Shrimp", category: "ingredient", icon: "🍤" },
+            { id: 80, name: "海苔", eng: "Seaweed", category: "ingredient", icon: "🍙" },
+            { id: 81, name: "芝麻", eng: "Sesame", category: "ingredient", icon: "🧂" },
+            { id: 82, name: "肉鬆", eng: "Pork Floss", category: "ingredient", icon: "🪵" },
+            { id: 83, name: "奶油", eng: "Butter", category: "ingredient", icon: "🧈" },
+            { id: 84, name: "美乃滋", eng: "Mayonnaise", category: "ingredient", icon: "🧴" },
+            { id: 85, name: "番茄醬", eng: "Ketchup", category: "ingredient", icon: "🥫" },
+            { id: 86, name: "醬油", eng: "Soy Sauce", category: "ingredient", icon: "🍾" },
+            { id: 87, name: "白醋", eng: "Vinegar", category: "ingredient", icon: "🍶" },
+            { id: 88, name: "胡椒粉", eng: "Pepper Powder", category: "ingredient", icon: "🧂" },
+            { id: 89, name: "砂糖", eng: "Sugar", category: "ingredient", icon: "🍬" },
+            { id: 90, name: "食用鹽", eng: "Salt", category: "ingredient", icon: "🧂" },
+            { id: 91, name: "蜂蜜", eng: "Honey", category: "ingredient", icon: "🍯" },
+            { id: 92, name: "咖哩塊", eng: "Curry Block", category: "ingredient", icon: "🍛" },
+            { id: 93, name: "味噌", eng: "Miso", category: "ingredient", icon: "🥣" },
+            { id: 94, name: "沙茶醬", eng: "Shacha Sauce", category: "ingredient", icon: "🏺" },
+            { id: 95, name: "泡菜", eng: "Kimchi", category: "ingredient", icon: "🥬" },
+            { id: 96, name: "筍乾", eng: "Bamboo Shoots", category: "ingredient", icon: "🎍" },
+            { id: 97, name: "木耳", eng: "Wood Ear", category: "ingredient", icon: "🍄" },
+            { id: 98, name: "鹹蛋", eng: "Salted Egg", category: "ingredient", icon: "🥚" },
+            { id: 99, name: "皮蛋", eng: "Century Egg", category: "ingredient", icon: "🥚" },
+            { id: 100, name: "柴魚片", eng: "Bonito Flakes", category: "ingredient", icon: "🍂" }
+        ];
+
+        // 高精細度寫實 SVG 向量繪圖庫
+        function getFoodSVG(id) {
+            let svgContent = '';
+            switch(id) {
+                // === 蔬菜類 (1 - 35) ===
+                case 1: // 高麗菜
+                    svgContent = `
+                        <circle cx="50" cy="50" r="32" fill="#a7f3d0" stroke="#15803d" stroke-width="2.5"/>
+                        <path d="M18,50 C25,25 75,25 82,50" fill="none" stroke="#22c55e" stroke-width="2"/>
+                        <path d="M18,50 C25,75 75,75 82,50" fill="none" stroke="#22c55e" stroke-width="2"/>
+                        <path d="M50,18 C30,35 30,65 50,82" fill="none" stroke="#4ade80" stroke-width="2"/>
+                        <path d="M50,18 C70,35 70,65 50,82" fill="none" stroke="#4ade80" stroke-width="2"/>
+                        <path d="M50,18 V82" fill="none" stroke="#f0fdf4" stroke-width="2.5"/>
+                        <path d="M50,40 Q35,45 25,35 M50,55 Q35,60 25,65 M50,35 Q65,40 75,30 M50,60 Q65,65 75,70" fill="none" stroke="#f0fdf4" stroke-width="1.5"/>
+                    `;
+                    break;
+                case 2: // 空心菜
+                    svgContent = `
+                        <path d="M38,90 L38,15 M50,90 L50,10 M62,90 L62,20" stroke="#16a34a" stroke-width="3" fill="none"/>
+                        <path d="M38,45 Q20,35 15,45 Q25,55 38,50 Z" fill="#22c55e" stroke="#16a34a" stroke-width="1"/>
+                        <path d="M50,30 Q68,15 75,25 Q62,38 50,35 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+                        <path d="M62,55 Q80,48 85,58 Q70,70 62,62 Z" fill="#4ade80" stroke="#16a34a" stroke-width="1"/>
+                        <path d="M38,65 Q22,58 18,68 Q28,75 38,70 Z" fill="#16a34a" stroke="#14532d" stroke-width="1"/>
+                    `;
+                    break;
+                case 3: // 花椰菜
+                    svgContent = `
+                        <path d="M42,85 L44,55 L56,55 L58,85 Z" fill="#a7f3d0" stroke="#047857" stroke-width="2"/>
+                        <circle cx="35" cy="45" r="16" fill="#047857"/>
+                        <circle cx="65" cy="45" r="16" fill="#047857"/>
+                        <circle cx="50" cy="32" r="18" fill="#065f46"/>
+                        <circle cx="42" cy="40" r="15" fill="#059669"/>
+                        <circle cx="58" cy="40" r="15" fill="#059669"/>
+                    `;
+                    break;
+                case 4: // 紅蘿蔔
+                    svgContent = `
+                        <path d="M50,30 Q40,10 35,15 M50,30 Q50,5 53,8 M50,30 Q60,10 65,15" stroke="#22c55e" stroke-width="3" fill="none"/>
+                        <path d="M35,30 Q50,28 65,30 L55,85 Q50,95 45,85 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                        <path d="M40,42 H48 M52,55 H60 M42,68 H50" stroke="#ea580c" stroke-width="2" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 5: // 白蘿蔔
+                    svgContent = `
+                        <path d="M50,28 Q38,8 32,12 M50,28 Q50,3 54,6 M50,28 Q62,8 68,12" stroke="#4ade80" stroke-width="3" fill="none"/>
+                        <path d="M34,30 Q50,27 66,30 L56,85 Q50,95 44,85 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+                        <path d="M38,45 H46 M54,58 H62 M40,70 H48" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 6: // 番茄
+                    svgContent = `
+                        <circle cx="50" cy="55" r="30" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/>
+                        <ellipse cx="40" cy="40" rx="6" ry="3" fill="#fca5a5" transform="rotate(-15, 40, 40)"/>
+                        <path d="M50,25 L50,15 M50,25 L40,20 M50,25 L60,20 M50,25 L45,32 M50,25 L55,32" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    `;
+                    break;
+                case 7: // 小黃瓜
+                    svgContent = `
+                        <path d="M25,35 Q50,20 75,35 Q65,75 50,85 Q35,75 25,35 Z" fill="#15803d" stroke="#14532d" stroke-width="2" transform="rotate(-30, 50, 50)"/>
+                        <path d="M35,30 Q50,22 65,30" fill="none" stroke="#22c55e" stroke-width="2" transform="rotate(-30, 50, 50)"/>
+                        <circle cx="42" cy="45" r="1.5" fill="#86efac"/>
+                        <circle cx="55" cy="50" r="1.5" fill="#86efac"/>
+                        <circle cx="48" cy="65" r="1.5" fill="#86efac"/>
+                    `;
+                    break;
+                case 8: // 茄子
+                    svgContent = `
+                        <path d="M35,35 Q50,20 60,35 Q75,65 65,82 Q50,92 35,80 Q25,65 35,35 Z" fill="#581c87" stroke="#3b0764" stroke-width="2" transform="rotate(15, 50, 50)"/>
+                        <path d="M42,32 Q50,15 52,10" stroke="#15803d" stroke-width="3" fill="none"/>
+                        <path d="M38,30 L45,35 L52,31 L55,36 L48,25 Z" fill="#15803d"/>
+                    `;
+                    break;
+                case 9: // 青椒
+                    svgContent = `
+                        <rect x="28" y="32" width="44" height="46" rx="14" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+                        <path d="M50,32 V78" stroke="#14532d" stroke-width="1.5" fill="none"/>
+                        <path d="M50,32 Q50,15 55,12" stroke="#15803d" stroke-width="4.5" fill="none"/>
+                    `;
+                    break;
+                case 10: // 洋蔥
+                    svgContent = `
+                        <ellipse cx="50" cy="56" rx="32" ry="26" fill="#f5d0fe" stroke="#7e22ce" stroke-width="2.5"/>
+                        <path d="M50,30 C30,38 30,74 50,82" fill="none" stroke="#a855f7" stroke-width="2"/>
+                        <path d="M50,30 C70,38 70,74 50,82" fill="none" stroke="#a855f7" stroke-width="2"/>
+                        <path d="M50,30 C40,40 40,70 50,82" fill="none" stroke="#c084fc" stroke-width="1.5"/>
+                        <path d="M50,30 C60,40 60,70 50,82" fill="none" stroke="#c084fc" stroke-width="1.5"/>
+                        <path d="M50,30 L45,14 L50,21 L55,14 Z" fill="#4ade80" stroke="#16a34a" stroke-width="1"/>
+                        <path d="M44,82 L40,89 M50,82 L50,91 M56,82 L60,89" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 11: // 大蒜
+                    svgContent = `
+                        <path d="M42,82 L38,88 M46,82 L46,90 M50,82 L50,91 M54,82 L54,90 M58,82 L62,88" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+                        <ellipse cx="50" cy="58" rx="33" ry="24" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+                        <path d="M32,46 C32,70 50,82 50,82 C50,82 68,70 68,46" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <path d="M50,34 C40,46 38,72 50,82" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+                        <path d="M50,34 C60,46 62,72 50,82" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+                        <path d="M42,42 C45,55 45,75 50,82" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M58,42 C55,55 55,75 50,82" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M50,34 Q48,22 53,14 Q52,24 50,34" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5" fill-rule="evenodd"/>
+                    `;
+                    break;
+                case 12: // 辣椒
+                    svgContent = `
+                        <path d="M30,25 Q55,20 65,35 Q75,55 55,78 Q45,88 40,85 Q42,75 48,65 Q58,50 48,35 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2" transform="rotate(-20, 50, 50)"/>
+                        <path d="M32,22 Q25,12 28,8" stroke="#16a34a" stroke-width="3" fill="none" transform="rotate(-20, 50, 50)"/>
+                    `;
+                    break;
+                case 13: // 馬鈴薯
+                    svgContent = `
+                        <ellipse cx="50" cy="50" rx="35" ry="25" fill="#d97706" stroke="#78350f" stroke-width="2" transform="rotate(15, 50, 50)"/>
+                        <circle cx="35" cy="42" r="1.5" fill="#78350f"/>
+                        <circle cx="65" cy="48" r="1.5" fill="#78350f"/>
+                        <circle cx="50" cy="60" r="1.5" fill="#78350f"/>
+                        <path d="M33,42 Q35,40 37,42 M63,48 Q65,46 67,48" stroke="#78350f" stroke-width="1" fill="none"/>
+                    `;
+                    break;
+                case 14: // 地瓜
+                    svgContent = `
+                        <path d="M15,50 Q50,20 85,50 Q50,80 15,50 Z" fill="#b45309" stroke="#78350f" stroke-width="2" transform="rotate(-20, 50, 50)"/>
+                        <ellipse cx="60" cy="48" rx="16" ry="22" fill="#f59e0b" stroke="#d97706" stroke-width="2" transform="rotate(-10, 60, 48)"/>
+                    `;
+                    break;
+                case 15: // 玉米 (精確校正：蒂頭朝下，金黃果實朝上生長，不再顛倒)
+                    svgContent = `
+                        <!-- 底部蒂頭/果梗 -->
+                        <path d="M50,75 L50,90" stroke="#15803d" stroke-width="5" stroke-linecap="round" fill="none"/>
+                        <!-- 金黃色玉米主體 (尖端朝上) -->
+                        <path d="M34,68 C30,46 40,20 50,16 C60,20 70,46 66,68 C64,74 36,74 34,68 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.8"/>
+                        <!-- 玉米粒細節線條 -->
+                        <path d="M40,30 H60 M36,41 H64 M34,52 H66 M35,63 H65" stroke="#ca8a04" stroke-width="1.2"/>
+                        <path d="M44,22 V72 M50,16 V72 M56,22 V72" stroke="#ca8a04" stroke-width="1.2"/>
+                        <!-- 包葉/苞片 (由底部往上包裹) -->
+                        <path d="M50,75 C24,70 28,34 43,26 C36,46 42,66 50,75 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+                        <path d="M50,75 C76,70 72,34 57,26 C64,46 58,66 50,75 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.8"/>
+                    `;
+                    break;
+                case 16: // 南瓜
+                    svgContent = `
+                        <ellipse cx="50" cy="55" rx="32" ry="26" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                        <ellipse cx="50" cy="55" rx="20" ry="26" fill="none" stroke="#ea580c" stroke-width="1.5"/>
+                        <ellipse cx="50" cy="55" rx="10" ry="26" fill="none" stroke="#ea580c" stroke-width="1.5"/>
+                        <path d="M50,29 Q50,15 55,10" stroke="#15803d" stroke-width="4.5" fill="none"/>
+                    `;
+                    break;
+                case 17: // 香菇
+                    svgContent = `
+                        <path d="M18,52 C18,20 82,20 82,52 Z" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+                        <rect x="42" y="52" width="16" height="28" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                        <path d="M50,25 L50,45 M40,35 L60,35 M43,28 L57,42 M57,28 L43,42" stroke="#f8fafc" stroke-width="2.5"/>
+                    `;
+                    break;
+                case 18: // 金針菇 (高強度飽滿色彩：使用暖奶油黃與深棕描邊，徹底擺脫太淡看不清的問題)
+                    svgContent = `
+                        <!-- 菌柄深色陰影線條 -->
+                        <g stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none">
+                            <path d="M36,80 Q42,42 42,22"/>
+                            <path d="M43,80 Q46,40 48,18"/>
+                            <path d="M50,80 Q49,44 51,20"/>
+                            <path d="M57,80 Q53,40 54,23"/>
+                            <path d="M64,80 Q59,45 58,25"/>
+                        </g>
+                        <!-- 菌傘 (高能見度奶油黃色，深褐描邊) -->
+                        <circle cx="42" cy="22" r="5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/>
+                        <circle cx="48" cy="18" r="5.5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/>
+                        <circle cx="51" cy="20" r="6.2" fill="#fde047" stroke="#78350f" stroke-width="1.5"/>
+                        <circle cx="54" cy="23" r="5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/>
+                        <circle cx="58" cy="25" r="5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/>
+                        <!-- 金針菇底部的深棕色綑綁束帶 -->
+                        <rect x="29" y="66" width="42" height="15" rx="4" fill="#ca8a04" stroke="#78350f" stroke-width="1.8"/>
+                        <text x="50" y="77" font-size="8" font-family="sans-serif" font-weight="black" fill="#ffffff" text-anchor="middle">菇</text>
+                    `;
+                    break;
+                case 19: // 菠菜
+                    svgContent = `
+                        <path d="M35,50 Q12,25 22,12 Q38,15 40,40 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+                        <path d="M50,45 Q50,10 60,5 Q75,15 62,40 Z" fill="#166534" stroke="#14532d" stroke-width="1"/>
+                        <path d="M65,55 Q85,35 88,48 Q80,68 60,58 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+                        <path d="M35,50 L48,82 M50,45 L50,82 M62,48 L52,82" stroke="#f43f5e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                        <rect x="44" y="78" width="12" height="6" rx="1" fill="#e11d48"/>
+                    `;
+                    break;
+                case 20: // 萵苣
+                    svgContent = `
+                        <circle cx="50" cy="52" r="28" fill="#4ade80" stroke="#16a34a" stroke-width="2"/>
+                        <path d="M28,35 C35,20 65,20 72,35 C85,50 75,80 50,80 C25,80 15,50 28,35 Z" fill="none" stroke="#22c55e" stroke-width="3.5"/>
+                        <path d="M38,42 C45,30 55,30 62,42" fill="none" stroke="#16a34a" stroke-width="2"/>
+                    `;
+                    break;
+                case 21: // 蘆筍
+                    svgContent = `
+                        <path d="M38,90 L38,20 M50,90 L50,15 M62,90 L62,25" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                        <path d="M38,35 L35,30 L41,30 Z M38,25 L35,20 L41,20 Z" fill="#15803d"/>
+                        <path d="M50,30 L47,25 L53,25 Z M50,20 L47,15 L53,15 Z" fill="#14532d"/>
+                        <path d="M62,40 L59,35 L65,35 Z M62,30 L59,25 L65,25 Z" fill="#15803d"/>
+                    `;
+                    break;
+                case 22: // 秋葵
+                    svgContent = `
+                        <path d="M25,25 Q50,15 75,25 L60,85 Q50,95 40,85 Z" fill="#15803d" stroke="#14532d" stroke-width="2" transform="rotate(-15, 50, 50)"/>
+                        <path d="M35,23 L42,85 M50,18 L50,90 M65,23 L58,85" stroke="#166534" stroke-width="1.5" fill="none" transform="rotate(-15, 50, 50)"/>
+                        <polygon points="75,65 85,60 90,70 82,78 72,72" fill="#86efac" stroke="#15803d" stroke-width="1.5"/>
+                        <circle cx="81" cy="68" r="1.5" fill="#ffffff"/>
+                    `;
+                    break;
+                case 23: // 苦瓜
+                    svgContent = `
+                        <path d="M22,42 Q50,22 78,42 Q68,75 50,85 Q32,75 22,42 Z" fill="#86efac" stroke="#16a34a" stroke-width="2" transform="rotate(-15, 50, 50)"/>
+                        <ellipse cx="38" cy="45" rx="3" ry="5" fill="#4ade80" transform="rotate(-15, 50, 50)"/>
+                        <ellipse cx="50" cy="40" rx="3" ry="6" fill="#4ade80" transform="rotate(-15, 50, 50)"/>
+                        <ellipse cx="62" cy="45" rx="3" ry="5" fill="#4ade80" transform="rotate(-15, 50, 50)"/>
+                        <ellipse cx="50" cy="60" rx="4" ry="7" fill="#4ade80" transform="rotate(-15, 50, 50)"/>
+                    `;
+                    break;
+                case 24: // 絲瓜
+                    svgContent = `
+                        <ellipse cx="50" cy="50" rx="18" ry="40" fill="#15803d" stroke="#14532d" stroke-width="2" transform="rotate(-30, 50, 50)"/>
+                        <path d="M40,15 Q50,50 40,85 M50,10 V90 M60,15 Q50,50 60,85" stroke="#22c55e" stroke-width="1.5" fill="none" transform="rotate(-30, 50, 50)"/>
+                    `;
+                    break;
+                case 25: // 冬瓜
+                    svgContent = `
+                        <rect x="32" y="22" width="36" height="58" rx="18" fill="#166534" stroke="#14532d" stroke-width="2.5"/>
+                        <rect x="35" y="25" width="30" height="52" rx="15" fill="#a7f3d0" fill-opacity="0.45" stroke="none"/>
+                        <circle cx="39" cy="36" r="0.8" fill="#ffffff"/>
+                        <circle cx="61" cy="42" r="1" fill="#ffffff"/>
+                        <circle cx="44" cy="54" r="1.2" fill="#ffffff"/>
+                        <circle cx="56" cy="62" r="0.8" fill="#ffffff"/>
+                        <circle cx="38" cy="68" r="1" fill="#ffffff"/>
+                        <circle cx="62" cy="50" r="1" fill="#ffffff"/>
+                        <circle cx="50" cy="30" r="0.8" fill="#ffffff"/>
+                        <circle cx="50" cy="72" r="0.8" fill="#ffffff"/>
+                        <path d="M50,22 Q50,10 54,8" stroke="#14532d" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        <path d="M45,22 Q50,18 55,22" stroke="#166534" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 26: // 青蔥
+                    svgContent = `
+                        <path d="M42,75 L30,10 M50,75 L50,5 M58,75 L70,15" stroke="#16a34a" stroke-width="3" stroke-linecap="round" fill="none"/>
+                        <rect x="40" y="65" width="20" height="20" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <path d="M44,85 Q44,95 46,98 M50,85 V99 M56,85 Q56,95 54,98" stroke="#d97706" stroke-width="1.5" fill="none"/>
+                    `;
+                    break;
+                case 27: // 生薑
+                    svgContent = `
+                        <path d="M30,60 Q20,45 35,40 Q45,25 60,35 Q75,25 80,45 Q70,70 50,65 Q45,80 35,75 Q25,70 30,60 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                        <path d="M33,48 Q40,48 41,40 M50,38 Q56,42 58,35 M52,58 Q60,58 64,50" stroke="#eab308" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 28: // 韭菜
+                    svgContent = `
+                        <path d="M35,90 L20,10 M42,90 L38,8 M50,90 L52,5 M58,90 L68,12 M65,90 L80,20" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                        <rect x="32" y="80" width="36" height="10" rx="1" fill="#c084fc" fill-opacity="0.4"/>
+                    `;
+                    break;
+                case 29: // 芹菜
+                    svgContent = `
+                        <path d="M36,90 L36,25 M45,90 L48,15 M54,90 L52,15 M64,90 L64,30" stroke="#4ade80" stroke-width="4" stroke-linecap="round" fill="none"/>
+                        <path d="M36,25 Q25,15 28,10 M48,15 Q48,5 44,2 M52,15 Q60,5 64,2" stroke="#22c55e" stroke-width="2.5" fill="none"/>
+                    `;
+                    break;
+                case 30: // 九層塔
+                    svgContent = `
+                        <path d="M50,90 V30" stroke="#7e22ce" stroke-width="2.5" fill="none"/>
+                        <path d="M50,70 Q30,60 25,75 Q40,85 50,73 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+                        <path d="M50,70 Q70,60 75,75 Q60,85 50,73 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+                        <path d="M50,45 Q28,35 22,50 Q40,60 50,48 Z" fill="#166534" stroke="#14532d" stroke-width="1"/>
+                        <path d="M50,45 Q72,35 78,50 Q60,60 50,48 Z" fill="#166534" stroke="#14532d" stroke-width="1"/>
+                        <circle cx="50" cy="22" r="3" fill="#a855f7"/>
+                        <circle cx="50" cy="15" r="4.5" fill="#c084fc"/>
+                        <circle cx="50" cy="8" r="3" fill="#a855f7"/>
+                    `;
+                    break;
+                case 31: // 香菜
+                    svgContent = `
+                        <path d="M50,90 Q48,50 45,35" stroke="#22c55e" stroke-width="2" fill="none"/>
+                        <path d="M45,35 Q20,30 25,15 Q38,20 42,30 Z" fill="#16a34a" stroke="#15803d" stroke-width="1"/>
+                        <path d="M45,35 Q70,30 65,15 Q52,20 48,30 Z" fill="#16a34a" stroke="#15803d" stroke-width="1"/>
+                        <path d="M50,65 Q25,60 30,50 Q42,52 48,60 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+                        <path d="M50,65 Q75,60 70,50 Q58,52 52,60 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+                    `;
+                    break;
+                case 32: // 豆芽菜 (高對比色彩強化：使用厚重描邊與深黃亮橘豆瓣，使其白嫩身軀完全浮現)
+                    svgContent = `
+                        <!-- 左側豆芽菜 -->
+                        <path d="M35,82 Q30,52 48,28" stroke="#475569" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        <path d="M35,82 Q30,52 48,28" stroke="#f1f5f9" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- 左側豆芽黃豆瓣 -->
+                        <path d="M48,28 C53,19 63,22 55,34 Z" fill="#facc15" stroke="#78350f" stroke-width="1.8"/>
+                        <path d="M35,82 Q36,89 31,93" stroke="#ca8a04" stroke-width="1.8" fill="none"/>
+
+                        <!-- 右側豆芽菜 -->
+                        <path d="M65,80 Q55,54 52,35" stroke="#475569" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        <path d="M65,80 Q55,54 52,35" stroke="#f1f5f9" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- 右側豆芽黃豆瓣 -->
+                        <path d="M52,35 C47,26 37,30 46,42 Z" fill="#eab308" stroke="#78350f" stroke-width="1.8"/>
+                        <path d="M65,80 Q69,87 73,89" stroke="#ca8a04" stroke-width="1.8" fill="none"/>
+                    `;
+                    break;
+                case 33: // 四季豆
+                    svgContent = `
+                        <path d="M20,40 Q50,25 80,45 Q50,45 20,40 Z" fill="#22c55e" stroke="#15803d" stroke-width="2" transform="rotate(25, 50, 50)"/>
+                        <path d="M22,58 Q50,43 78,63 Q50,63 22,58 Z" fill="#16a34a" stroke="#14532d" stroke-width="2" transform="rotate(25, 50, 50)"/>
+                    `;
+                    break;
+                case 34: // 甜椒
+                    svgContent = `
+                        <rect x="26" y="30" width="48" height="50" rx="15" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                        <path d="M50,30 V80 M38,30 Q50,55 38,80 M62,30 Q50,55 62,80" stroke="#b91c1c" stroke-width="1.5" fill="none"/>
+                        <path d="M50,30 Q50,15 55,10" stroke="#15803d" stroke-width="4.5" fill="none"/>
+                    `;
+                    break;
+                case 35: // 青江菜
+                    svgContent = `
+                        <path d="M35,60 C32,85 68,85 65,60 C58,62 42,62 35,60 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <path d="M35,60 C15,35 32,10 44,25 C40,45 42,55 45,60" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>
+                        <path d="M65,60 C85,35 68,10 56,25 C60,45 58,55 55,60" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>
+                        <path d="M50,61 C45,30 55,30 50,15 C48,35 52,55 50,61" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>
+                    `;
+                    break;
+
+                // === 水果類 (36 - 70) ===
+                case 36: // 蘋果
+                    svgContent = `
+                        <path d="M50,32 C38,18 15,25 20,55 C25,82 48,88 50,85 C52,88 75,82 80,55 C85,25 62,18 50,32 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+                        <path d="M50,30 Q48,15 55,10" stroke="#78350f" stroke-width="3" fill="none"/>
+                        <path d="M54,12 Q68,10 65,22 Q54,20 54,12 Z" fill="#22c55e"/>
+                    `;
+                    break;
+                case 37: // 香蕉
+                    svgContent = `
+                        <path d="M35,25 Q55,25 70,55 Q54,48 35,25 Z" fill="#ca8a04" stroke="#854d0e" stroke-width="1.5" transform="rotate(-15, 50, 50)"/>
+                        <path d="M22,30 Q60,18 78,55 Q50,60 22,30 Z" fill="#fbbf24" stroke="#d97706" stroke-width="2" transform="rotate(-5, 50, 50)"/>
+                        <path d="M22,30 Q54,34 78,55" fill="none" stroke="#f59e0b" stroke-width="2.5" transform="rotate(-5, 50, 50)"/>
+                        <path d="M18,44 Q56,38 68,75 Q42,70 18,44 Z" fill="#facc15" stroke="#d97706" stroke-width="2" transform="rotate(-5, 50, 50)"/>
+                        <path d="M18,44 Q48,50 68,75" fill="none" stroke="#f59e0b" stroke-width="2.5" transform="rotate(-5, 50, 50)"/>
+                        <path d="M72,50 L77,54 L75,56 Z" fill="#451a03" transform="rotate(-5, 50, 50)"/>
+                        <path d="M63,70 L68,74 L66,76 Z" fill="#451a03" transform="rotate(-5, 50, 50)"/>
+                        <path d="M20,28 Q15,22 12,28 L24,35 Z" fill="#451a03"/>
+                        <path d="M12,28 Q14,20 18,22" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    `;
+                    break;
+                case 38: // 柳丁
+                    svgContent = `
+                        <circle cx="50" cy="50" r="30" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/>
+                        <circle cx="50" cy="50" r="1.5" fill="#78350f"/>
+                        <path d="M50,20 Q60,8 55,4 Q45,8 50,20 Z" fill="#15803d"/>
+                    `;
+                    break;
+                case 39: // 草莓
+                    svgContent = `
+                        <path d="M50,22 C68,22 80,40 70,75 C62,92 50,95 50,95 C50,95 38,92 30,75 C20,40 32,22 50,22 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                        <circle cx="42" cy="40" r="1.2" fill="#fef08a"/>
+                        <circle cx="58" cy="40" r="1.2" fill="#fef08a"/>
+                        <circle cx="50" cy="55" r="1.2" fill="#fef08a"/>
+                        <circle cx="38" cy="60" r="1.2" fill="#fef08a"/>
+                        <circle cx="62" cy="60" r="1.2" fill="#fef08a"/>
+                        <circle cx="50" cy="75" r="1.2" fill="#fef08a"/>
+                        <path d="M35,25 L50,15 L65,25 L55,28 L50,22 L45,28 Z" fill="#16a34a"/>
+                    `;
+                    break;
+                case 40: // 葡萄
+                    svgContent = `
+                        <circle cx="42" cy="35" r="10" fill="#7e22ce"/>
+                        <circle cx="58" cy="35" r="10" fill="#6b21a8"/>
+                        <circle cx="50" cy="50" r="10" fill="#7e22ce"/>
+                        <circle cx="34" cy="48" r="10" fill="#6b21a8"/>
+                        <circle cx="66" cy="48" r="10" fill="#7e22ce"/>
+                        <circle cx="42" cy="62" r="10" fill="#6b21a8"/>
+                        <circle cx="58" cy="62" r="10" fill="#7e22ce"/>
+                        <circle cx="50" cy="74" r="10" fill="#581c87"/>
+                        <path d="M50,25 Q45,10 50,5 Q62,10 50,25 Z" fill="#15803d"/>
+                    `;
+                    break;
+                case 41: // 西瓜
+                    svgContent = `
+                        <path d="M20,35 Q50,85 80,35 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+                        <path d="M18,35 Q50,89 82,35" fill="none" stroke="#16a34a" stroke-width="6"/>
+                        <path d="M19,35 Q50,87 81,35" fill="none" stroke="#f1f5f9" stroke-width="2"/>
+                        <circle cx="40" cy="52" r="2.2" fill="#0f172a"/>
+                        <circle cx="60" cy="52" r="2.2" fill="#0f172a"/>
+                        <circle cx="50" cy="65" r="2.2" fill="#0f172a"/>
+                    `;
+                    break;
+                case 42: // 鳳梨
+                    svgContent = `
+                        <ellipse cx="50" cy="60" rx="24" ry="32" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+                        <path d="M30,40 L70,80 M30,55 L62,87 M38,31 L70,63" stroke="#d97706" stroke-width="2"/>
+                        <path d="M70,40 L30,80 M70,55 L38,87 M62,31 L30,63" stroke="#d97706" stroke-width="2"/>
+                        <path d="M50,32 L40,10 L50,18 L60,10 L50,32 Z M50,32 L32,18 L46,24 L50,32 Z M50,32 L68,18 L54,24 L50,32 Z" fill="#15803d"/>
+                    `;
+                    break;
+                case 43: // 芒果
+                    svgContent = `
+                        <path d="M30,35 Q40,15 65,22 Q85,32 78,65 Q70,90 48,82 Q25,72 30,35 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2.5" transform="rotate(-15, 50, 50)"/>
+                        <path d="M32,32 Q40,18 60,25" stroke="#ef4444" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.4" transform="rotate(-15, 50, 50)"/>
+                    `;
+                    break;
+                case 44: // 水蜜桃
+                    svgContent = `
+                        <path d="M50,85 C15,85 15,35 50,30 C85,35 85,85 50,85 Z" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/>
+                        <path d="M50,30 C46,50 46,75 50,85" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+                        <path d="M50,30 Q65,15 60,10 Q48,15 50,30 Z" fill="#16a34a"/>
+                    `;
+                    break;
+                case 45: // 奇異果
+                    svgContent = `
+                        <circle cx="50" cy="50" r="32" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+                        <circle cx="50" cy="50" r="26" fill="#a3e635" stroke="#84cc16" stroke-width="1.5"/>
+                        <ellipse cx="50" cy="50" rx="8" ry="11" fill="#f8fafc"/>
+                        <circle cx="42" cy="42" r="1.2" fill="#020617"/>
+                        <circle cx="58" cy="42" r="1.2" fill="#020617"/>
+                        <circle cx="42" cy="58" r="1.2" fill="#020617"/>
+                        <circle cx="58" cy="58" r="1.2" fill="#020617"/>
+                        <circle cx="50" cy="38" r="1.2" fill="#020617"/>
+                        <circle cx="50" cy="62" r="1.2" fill="#020617"/>
+                    `;
+                    break;
+                case 46: // 櫻桃
+                    svgContent = `
+                        <circle cx="32" cy="65" r="14" fill="#be123c" stroke="#881337" stroke-width="2"/>
+                        <circle cx="68" cy="65" r="14" fill="#9f1239" stroke="#881337" stroke-width="2"/>
+                        <path d="M32,51 Q48,25 50,15 M68,51 Q52,25 50,15" stroke="#16a34a" stroke-width="2.5" fill="none"/>
+                        <path d="M45,15 Q55,5 60,12" stroke="#16a34a" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 47: // 藍莓
+                    svgContent = `
+                        <circle cx="38" cy="55" r="16" fill="#1e3a8a" stroke="#172554" stroke-width="2"/>
+                        <circle cx="62" cy="52" r="14" fill="#1d4ed8" stroke="#172554" stroke-width="2"/>
+                        <polygon points="38,42 35,46 41,46" fill="#172554"/>
+                        <polygon points="62,41 59,45 65,45" fill="#172554"/>
+                    `;
+                    break;
+                case 48: // 檸檬
+                    svgContent = `
+                        <path d="M15,50 Q25,25 50,25 Q75,25 85,50 Q75,75 50,75 Q25,75 15,50 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2" transform="rotate(-25, 50, 50)"/>
+                        <circle cx="16" cy="48" r="2" fill="#ca8a04" transform="rotate(-25, 50, 50)"/>
+                        <circle cx="84" cy="52" r="2" fill="#ca8a04" transform="rotate(-25, 50, 50)"/>
+                    `;
+                    break;
+                case 49: // 芭樂
+                    svgContent = `
+                        <path d="M50,20 C75,20 80,55 75,78 C70,92 50,95 50,95 C50,95 30,92 25,78 C20,55 25,20 50,20 Z" fill="#4ade80" stroke="#16a34a" stroke-width="2"/>
+                        <ellipse cx="50" cy="62" rx="18" ry="24" fill="#fda4af" stroke="#f43f5e" stroke-width="1.5" transform="rotate(30, 50, 62)"/>
+                        <circle cx="46" cy="62" r="1" fill="#e11d48"/>
+                        <circle cx="54" cy="55" r="1" fill="#e11d48"/>
+                        <circle cx="50" cy="70" r="1" fill="#e11d48"/>
+                    `;
+                    break;
+                case 50: // 木瓜
+                    svgContent = `
+                        <path d="M32,35 Q40,15 60,20 Q82,30 75,65 Q68,90 48,82 Q28,75 32,35 Z" fill="#ca8a04" stroke="#a16207" stroke-width="2"/>
+                        <ellipse cx="53" cy="52" rx="15" ry="25" fill="#f97316" stroke="#ea580c" stroke-width="2"/>
+                        <ellipse cx="53" cy="52" rx="6" ry="14" fill="#7c2d12"/>
+                        <circle cx="53" cy="45" r="1.5" fill="#000"/>
+                        <circle cx="51" cy="52" r="1.5" fill="#000"/>
+                        <circle cx="55" cy="58" r="1.5" fill="#000"/>
+                    `;
+                    break;
+                case 51: // 哈密瓜
+                    svgContent = `
+                        <circle cx="50" cy="50" r="30" fill="#a3e635" stroke="#4d7c0f" stroke-width="2"/>
+                        <path d="M25,38 Q50,28 75,38 M20,50 H80 M25,62 Q50,72 75,62 M38,25 Q50,50 38,75 M50,20 V80 M62,25 Q50,50 62,75" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+                    `;
+                    break;
+                case 52: // 蓮霧
+                    svgContent = `
+                        <path d="M50,15 C42,15 40,25 35,45 C30,65 24,80 34,85 C42,88 58,88 66,85 C76,80 70,65 65,45 C60,25 58,15 50,15 Z" fill="#e11d48" stroke="#9f1239" stroke-width="2.5"/>
+                        <path d="M42,86 C48,88 52,88 58,86" fill="none" stroke="#9f1239" stroke-width="2"/>
+                        <ellipse cx="50" cy="22" rx="4" ry="2" fill="#fda4af"/>
+                    `;
+                    break;
+                case 53: // 荔枝
+                    svgContent = `
+                        <circle cx="45" cy="55" r="22" fill="#be123c" stroke="#881337" stroke-width="2"/>
+                        <circle cx="45" cy="55" r="22" fill="none" stroke="#9f1239" stroke-width="2.5" stroke-dasharray="3,3"/>
+                        <circle cx="65" cy="42" r="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                        <ellipse cx="65" cy="42" rx="6" ry="10" fill="#78350f"/>
+                    `;
+                    break;
+                case 54: // 龍眼
+                    svgContent = `
+                        <circle cx="38" cy="58" r="20" fill="#ca8a04" stroke="#854d0e" stroke-width="2"/>
+                        <circle cx="65" cy="40" r="18" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                        <circle cx="65" cy="40" r="8" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+                        <circle cx="63" cy="38" r="2" fill="#ffffff"/>
+                    `;
+                    break;
+                case 55: // 酪梨
+                    svgContent = `
+                        <path d="M50,20 C68,20 72,45 68,75 C64,90 50,92 50,92 C50,92 36,90 32,75 C28,45 32,20 50,20 Z" fill="#14532d" stroke="#064e3b" stroke-width="2"/>
+                        <path d="M50,25 C64,25 67,46 64,72 C60,86 50,88 50,88 C50,88 40,86 36,72 C33,46 36,25 50,25 Z" fill="#d9f99d"/>
+                        <circle cx="50" cy="65" r="14" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+                    `;
+                    break;
+                case 56: // 椰子
+                    svgContent = `
+                        <circle cx="36" cy="54" r="22" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>
+                        <path d="M22,44 Q32,54 36,74 M42,35 Q40,54 30,71 M54,44 Q42,54 48,70" stroke="#b45309" stroke-width="1.5" fill="none" opacity="0.6"/>
+                        <circle cx="28" cy="46" r="3" fill="#451a03"/>
+                        <circle cx="36" cy="42" r="3" fill="#451a03"/>
+                        <circle cx="32" cy="52" r="2.5" fill="#451a03"/>
+                        <circle cx="64" cy="58" r="18" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+                        <circle cx="62" cy="56" r="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                        <circle cx="62" cy="56" r="10" fill="#bae6fd" fill-opacity="0.5" stroke="none"/>
+                    `;
+                    break;
+                case 57: // 百香果
+                    svgContent = `
+                        <circle cx="50" cy="50" r="32" fill="#4c1d95" stroke="#1e1b4b" stroke-width="3"/>
+                        <circle cx="50" cy="50" r="30" fill="#5b21b6" stroke="none"/>
+                        <circle cx="50" cy="50" r="26" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+                        <circle cx="50" cy="50" r="21" fill="#f97316" stroke="none"/>
+                        <g fill="#eab308" stroke="#d97706" stroke-width="0.8">
+                            <circle cx="42" cy="42" r="5"/>
+                            <circle cx="58" cy="42" r="4.5"/>
+                            <circle cx="44" cy="56" r="4.8"/>
+                            <circle cx="56" cy="56" r="5.2"/>
+                            <circle cx="50" cy="48" r="4.2"/>
+                        </g>
+                        <g fill="#1e1b4b">
+                            <circle cx="42" cy="42" r="2"/>
+                            <circle cx="58" cy="42" r="1.8"/>
+                            <circle cx="44" cy="56" r="2.1"/>
+                            <circle cx="56" cy="56" r="2.2"/>
+                            <circle cx="50" cy="48" r="1.7"/>
+                        </g>
+                    `;
+                    break;
+                case 58: // 葡萄柚
+                    svgContent = `
+                        <circle cx="50" cy="50" r="30" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+                        <circle cx="50" cy="50" r="25" fill="#fca5a5" stroke="#f43f5e" stroke-width="1.5"/>
+                        <path d="M50,25 V75 M25,50 H75 M32,32 L68,68 M32,68 L68,32" stroke="#ffffff" stroke-width="2"/>
+                    `;
+                    break;
+                case 59: // 火龍果
+                    svgContent = `
+                        <path d="M30,50 C30,25 70,25 70,50 C70,75 30,75 30,50 Z" fill="#ec4899" stroke="#be185d" stroke-width="2" transform="rotate(15, 50, 50)"/>
+                        <path d="M40,32 Q35,22 45,26 M60,32 Q65,22 55,26 M34,50 Q25,44 38,44 M66,50 Q75,44 62,44" stroke="#22c55e" stroke-width="2.5" fill="none" transform="rotate(15, 50, 50)"/>
+                        <ellipse cx="50" cy="50" rx="14" ry="18" fill="#ffffff" stroke="#be185d" stroke-width="1.5" transform="rotate(15, 50, 50)"/>
+                        <circle cx="48" cy="45" r="1" fill="#000" transform="rotate(15, 50, 50)"/>
+                        <circle cx="52" cy="55" r="1" fill="#000" transform="rotate(15, 50, 50)"/>
+                    `;
+                    break;
+                case 60: // 楊桃
+                    svgContent = `
+                        <polygon points="50,15 58,35 80,35 62,48 70,70 50,56 30,70 38,48 20,35 42,35" fill="#eab308" stroke="#ca8a04" stroke-width="2"/>
+                        <polygon points="50,28 53,38 64,38 55,44 58,55 50,48 42,55 45,44 36,38 47,38" fill="#fef08a" opacity="0.75"/>
+                    `;
+                    break;
+                case 61: // 柿子
+                    svgContent = `
+                        <ellipse cx="50" cy="55" rx="28" ry="22" fill="#ea580c" stroke="#9a3412" stroke-width="2"/>
+                        <polygon points="50,33 40,28 44,35" fill="#15803d"/>
+                        <polygon points="50,33 60,28 56,35" fill="#15803d"/>
+                        <polygon points="50,33 50,22 47,30" fill="#15803d"/>
+                    `;
+                    break;
+                case 62: // 枇杷
+                    svgContent = `
+                        <path d="M38,62 C38,48 48,44 48,62 C48,72 38,72 38,62 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+                        <path d="M58,54 C58,40 68,36 68,54 C68,64 58,64 58,54 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+                        <path d="M46,38 T44,22" stroke="#78350f" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 63: // 李子
+                    svgContent = `
+                        <path d="M50,80 C24,80 20,52 24,38 C28,24 46,24 50,30 C54,24 72,24 76,38 C80,52 76,80 50,80 Z" fill="#701a75" stroke="#4a044e" stroke-width="2.5"/>
+                        <path d="M50,30 C47,45 47,65 50,80" fill="none" stroke="#3b0764" stroke-width="2.5"/>
+                        <ellipse cx="36" cy="42" rx="5" ry="10" fill="#f5d0fe" opacity="0.45" transform="rotate(-25, 36, 42)"/>
+                        <path d="M50,30 Q54,16 62,10" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M57,18 Q72,12 70,22 Q58,28 57,18 Z" fill="#16a34a" stroke="#14532d" stroke-width="1"/>
+                    `;
+                    break;
+                case 64: // 桑椹
+                    svgContent = `
+                        <path d="M35,32 Q50,22 65,32 L56,76 Q50,84 44,76 Z" fill="#030712"/>
+                        <g stroke="#030712" stroke-width="0.8">
+                            <circle cx="50" cy="74" r="5" fill="#1e1b4b"/>
+                            <circle cx="45" cy="65" r="5.5" fill="#311042"/>
+                            <circle cx="55" cy="65" r="5.5" fill="#1e1b4b"/>
+                            <circle cx="40" cy="54" r="6" fill="#1e1b4b"/>
+                            <circle cx="50" cy="54" r="6" fill="#311042"/>
+                            <circle cx="60" cy="54" r="6" fill="#1e1b4b"/>
+                            <circle cx="36" cy="43" r="6" fill="#4d0752"/>
+                            <circle cx="46" cy="43" r="6" fill="#1e1b4b"/>
+                            <circle cx="56" cy="43" r="6" fill="#311042"/>
+                            <circle cx="64" cy="43" r="6" fill="#1e1b4b"/>
+                            <circle cx="40" cy="32" r="5.5" fill="#1e1b4b"/>
+                            <circle cx="50" cy="32" r="6" fill="#4d0752"/>
+                            <circle cx="60" cy="32" r="5.5" fill="#1e1b4b"/>
+                        </g>
+                        <path d="M50,26 Q52,14 48,8" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    `;
+                    break;
+                case 65: // 石榴
+                    svgContent = `
+                        <circle cx="50" cy="55" r="28" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/>
+                        <polygon points="44,27 50,15 56,27" fill="#be123c"/>
+                        <path d="M40,55 Q50,42 60,55 Q50,68 40,55 Z" fill="#7f1d1d"/>
+                        <circle cx="46" cy="52" r="2" fill="#ef4444"/>
+                        <circle cx="54" cy="52" r="2" fill="#f43f5e"/>
+                    `;
+                    break;
+                case 66: // 萊姆
+                    svgContent = `
+                        <circle cx="50" cy="50" r="30" fill="#15803d" stroke="#14532d" stroke-width="2.5"/>
+                        <ellipse cx="40" cy="40" rx="6" ry="3" fill="#4ade80" transform="rotate(-15, 40, 40)"/>
+                    `;
+                    break;
+                case 67: // 金桔
+                    svgContent = `
+                        <ellipse cx="42" cy="52" rx="14" ry="18" fill="#f97316" stroke="#c2410c" stroke-width="1.5" transform="rotate(-15, 42, 52)"/>
+                        <ellipse cx="64" cy="44" rx="10" ry="14" fill="#fb923c" stroke="#c2410c" stroke-width="1.5" transform="rotate(15, 64, 44)"/>
+                    `;
+                    break;
+                case 68: // 蔓越莓
+                    svgContent = `
+                        <circle cx="36" cy="60" r="15" fill="#be123c" stroke="#881337" stroke-width="1.5"/>
+                        <circle cx="64" cy="52" r="14" fill="#9f1239" stroke="#881337" stroke-width="1.5"/>
+                        <path d="M36,45 Q44,25 45,15 M64,38 Q55,22 45,15" stroke="#15803d" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 69: // 水梨
+                    svgContent = `
+                        <path d="M50,22 C62,22 64,40 76,54 C85,65 82,88 68,91 C50,93 50,93 32,91 C18,88 15,65 24,54 C36,40 38,22 50,22 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                        <circle cx="36" cy="62" r="1" fill="#b45309" opacity="0.6"/>
+                        <circle cx="64" cy="68" r="1" fill="#b45309" opacity="0.6"/>
+                        <circle cx="48" cy="78" r="1" fill="#b45309" opacity="0.6"/>
+                        <circle cx="58" cy="54" r="1" fill="#b45309" opacity="0.6"/>
+                        <circle cx="42" cy="48" r="1" fill="#b45309" opacity="0.6"/>
+                        <circle cx="52" cy="35" r="1" fill="#b45309" opacity="0.5"/>
+                        <path d="M50,22 Q46,12 52,6" stroke="#78350f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                        <path d="M49,15 Q38,12 42,6 Q48,10 49,15 Z" fill="#22c55e" stroke="#15803d" stroke-width="1"/>
+                    `;
+                    break;
+                case 70: // 釋迦
+                    svgContent = `
+                        <path d="M50,22 C24,22 22,50 32,78 C38,88 50,92 50,92 C50,92 62,88 68,78 C78,50 76,22 50,22 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+                        <g stroke="#15803d" stroke-width="1.2">
+                            <circle cx="50" cy="32" r="8" fill="#4ade80"/>
+                            <circle cx="38" cy="38" r="8" fill="#4ade80"/>
+                            <circle cx="62" cy="38" r="8" fill="#4ade80"/>
+                            <circle cx="28" cy="50" r="8" fill="#22c55e"/>
+                            <circle cx="50" cy="50" r="9" fill="#4ade80"/>
+                            <circle cx="72" cy="50" r="8" fill="#22c55e"/>
+                            <circle cx="34" cy="64" r="8" fill="#22c55e"/>
+                            <circle cx="50" cy="66" r="9" fill="#4ade80"/>
+                            <circle cx="66" cy="64" r="8" fill="#22c55e"/>
+                            <circle cx="42" cy="80" r="7" fill="#15803d"/>
+                            <circle cx="58" cy="80" r="7" fill="#15803d"/>
+                        </g>
+                        <g fill="#14532d" opacity="0.3">
+                            <circle cx="50" cy="32" r="1.5"/><circle cx="38" cy="38" r="1.5"/><circle cx="62" cy="38" r="1.5"/>
+                            <circle cx="28" cy="50" r="1.5"/><circle cx="50" cy="50" r="2.0"/><circle cx="72" cy="50" r="1.5"/>
+                            <circle cx="34" cy="64" r="1.5"/><circle cx="50" cy="66" r="2.0"/><circle cx="66" cy="64" r="1.5"/>
+                        </g>
+                        <path d="M50,22 V14" stroke="#78350f" stroke-width="3.5" fill="none"/>
+                    `;
+                    break;
+
+                // === 配料/調味料類 (71 - 100) ===
+                case 71: // 起司
+                    svgContent = `
+                        <polygon points="15,70 85,70 50,25" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+                        <circle cx="42" cy="55" r="4.5" fill="#eab308"/>
+                        <circle cx="55" cy="48" r="3.2" fill="#eab308"/>
+                        <circle cx="32" cy="62" r="2.5" fill="#eab308"/>
+                    `;
+                    break;
+                case 72: // 雞蛋
+                    svgContent = `
+                        <path d="M22,50 C22,35 40,25 55,28 C70,30 82,45 78,60 C75,72 50,78 35,72 C22,65 22,60 22,50 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                        <circle cx="54" cy="50" r="14" fill="#f59e0b" stroke="#d97706" stroke-width="2"/>
+                        <circle cx="50" cy="46" r="3" fill="#ffffff" opacity="0.8"/>
+                    `;
+                    break;
+                case 73: // 豆腐
+                    svgContent = `
+                        <polygon points="25,48 50,32 75,48 50,64" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <polygon points="25,48 50,64 50,82 25,66" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <polygon points="75,48 50,64 50,82 75,66" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                    `;
+                    break;
+                case 74: // 火腿
+                    svgContent = `
+                        <ellipse cx="50" cy="50" rx="32" ry="22" fill="#fb7185" stroke="#e11d48" stroke-width="2" transform="rotate(-15, 50, 50)"/>
+                        <path d="M28,50 C38,45 62,45 72,50" stroke="#f43f5e" stroke-width="2.5" fill="none" transform="rotate(-15, 50, 50)"/>
+                    `;
+                    break;
+                case 75: // 培根
+                    svgContent = `
+                        <path d="M20,38 Q35,28 50,38 T80,38 L80,55 Q65,45 50,55 T20,55 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                        <path d="M20,44 Q35,34 50,44 T80,44" fill="none" stroke="#fecdd3" stroke-width="4.5"/>
+                    `;
+                    break;
+                case 76: // 貢丸
+                    svgContent = `
+                        <circle cx="38" cy="58" r="20" fill="#a8a29e" stroke="#78716c" stroke-width="2"/>
+                        <path d="M26,58 H50 M38,46 V70" stroke="#78716c" stroke-width="2"/>
+                        <circle cx="64" cy="40" r="16" fill="#87807b" stroke="#57534e" stroke-width="2"/>
+                        <path d="M54,40 H74 M64,30 V50" stroke="#57534e" stroke-width="2"/>
+                    `;
+                    break;
+                case 77: // 蟹肉棒
+                    svgContent = `
+                        <rect x="25" y="32" width="50" height="15" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+                        <rect x="25" y="37" width="50" height="5" fill="#ffffff"/>
+                        <rect x="25" y="55" width="50" height="15" rx="3" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+                        <rect x="25" y="60" width="50" height="5" fill="#ffffff"/>
+                    `;
+                    break;
+                case 78: // 蛤蜊
+                    svgContent = `
+                        <path d="M50,25 C75,25 82,50 74,72 C68,82 50,85 50,85 C50,85 32,82 26,72 C18,50 25,25 50,25 Z" fill="#eae1d4" stroke="#57534e" stroke-width="2.5"/>
+                        <path d="M30,55 Q50,42 70,55" fill="none" stroke="#a16207" stroke-width="3" opacity="0.75"/>
+                        <path d="M26,65 Q50,52 74,65" fill="none" stroke="#78350f" stroke-width="4.5" opacity="0.75"/>
+                        <path d="M34,44 Q50,34 66,44" fill="none" stroke="#d97706" stroke-width="2.5" opacity="0.6"/>
+                        <path d="M22,70 Q50,56 78,70" fill="none" stroke="#f5f5f4" stroke-width="1.5"/>
+                        <path d="M26,60 Q50,46 74,60" fill="none" stroke="#f5f5f4" stroke-width="1.5"/>
+                        <path d="M32,50 Q50,36 68,50" fill="none" stroke="#f5f5f4" stroke-width="1.5"/>
+                        <path d="M38,40 Q50,28 62,40" fill="none" stroke="#f5f5f4" stroke-width="1.5"/>
+                        <path d="M44,25 Q50,21 56,25" fill="none" stroke="#44403c" stroke-width="2"/>
+                    `;
+                    break;
+                case 79: // 蝦子 (精緻重繪：極具辦識度的鮮美蜷曲熟蝦造型)
+                    svgContent = `
+                        <g transform="translate(4, 4)">
+                            <!-- 尾部摺扇狀尾鰭 -->
+                            <path d="M20,68 C11,73 7,61 9,53 C14,57 19,61 25,61 Z" fill="#e11d48" stroke="#991b1b" stroke-width="1.8"/>
+                            <path d="M16,63 L8,67 L11,58 Z" fill="#f43f5e" stroke="#991b1b" stroke-width="1"/>
+                            <!-- 蜷曲的蝦子身軀 (亮橘色、棕描邊) -->
+                            <path d="M22,60 C26,45 38,25 58,25 C74,25 85,38 82,56 C79,72 65,78 52,74 C45,71 42,64 48,58 C55,52 64,58 70,52 C74,45 68,36 58,36 C48,36 34,46 25,60" fill="#f97316" stroke="#9a3412" stroke-width="2.2"/>
+                            <!-- 寫實熟蝦必備的白色/淡橘腹部花紋條帶 -->
+                            <path d="M28,54 C34,44 46,38 58,38 C66,38 72,44 70,50 C68,54 58,48 52,48" fill="none" stroke="#ffedd5" stroke-width="6.5" stroke-linecap="round"/>
+                            <!-- 蝦節/身體分節刻紋 -->
+                            <path d="M38,31 L34,41 M48,27 L46,37 M59,27 L59,37 M69,31 L65,40 M76,41 L70,48" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>
+                            <!-- 腹部的精細小腹足 -->
+                            <path d="M48,68 L42,75 M54,72 L50,79 M60,70 L58,77" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+                        </g>
+                    `;
+                    break;
+                case 80: // 海苔
+                    svgContent = `
+                        <rect x="25" y="25" width="50" height="50" rx="4" fill="#022c22" stroke="#064e3b" stroke-width="2.5" transform="rotate(-5, 50, 50)"/>
+                        <line x1="32" y1="35" x2="68" y2="35" stroke="#064e3b" stroke-width="1.5" transform="rotate(-5, 50, 50)"/>
+                        <line x1="32" y1="50" x2="68" y2="50" stroke="#064e3b" stroke-width="1.5" transform="rotate(-5, 50, 50)"/>
+                        <line x1="32" y1="65" x2="68" y2="65" stroke="#064e3b" stroke-width="1.5" transform="rotate(-5, 50, 50)"/>
+                    `;
+                    break;
+                case 81: // 芝麻
+                    svgContent = `
+                        <ellipse cx="35" cy="45" rx="2" ry="4" fill="#000" transform="rotate(30, 35, 45)"/>
+                        <ellipse cx="65" cy="42" rx="2" ry="4" fill="#000" transform="rotate(-45, 65, 42)"/>
+                        <ellipse cx="50" cy="35" rx="1.8" ry="3.5" fill="#fff" stroke="#94a3b8" stroke-width="0.8"/>
+                        <ellipse cx="45" cy="62" rx="2" ry="4" fill="#000" transform="rotate(15, 45, 62)"/>
+                        <ellipse cx="58" cy="58" rx="1.8" ry="3.5" fill="#fff" stroke="#94a3b8" stroke-width="0.8" transform="rotate(-20, 58, 58)"/>
+                    `;
+                    break;
+                case 82: // 肉鬆
+                    svgContent = `
+                        <path d="M30,55 Q15,40 35,30 Q50,15 65,30 Q85,40 70,55 Q50,75 30,55 Z" fill="#ca8a04" stroke="#854d0e" stroke-width="1.5"/>
+                        <path d="M28,45 T36,36 T52,28 T68,36 T72,48 T52,62 Z" fill="#eab308" opacity="0.6"/>
+                    `;
+                    break;
+                case 83: // 奶油
+                    svgContent = `
+                        <polygon points="25,55 55,40 85,55 55,70" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+                        <polygon points="25,55 55,70 55,82 25,67" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+                        <polygon points="85,55 55,70 55,82 85,67" fill="#eab308" stroke="#ca8a04" stroke-width="1.5"/>
+                    `;
+                    break;
+                case 84: // 美乃滋
+                    svgContent = `
+                        <path d="M30,70 Q45,75 50,60 Q55,42 42,48 Q32,55 50,38 Q65,22 55,15" stroke="#fef9c3" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+                    `;
+                    break;
+                case 85: // 番茄醬
+                    svgContent = `
+                        <path d="M38,82 L42,35 L58,35 L62,82 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+                        <rect x="44" y="22" width="12" height="13" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="50" cy="18" r="4" fill="#ef4444"/>
+                        <rect x="42" y="48" width="16" height="20" rx="2" fill="#ffffff"/>
+                        <path d="M50,52 Q50,62 54,64" stroke="#ef4444" stroke-width="3" fill="none"/>
+                    `;
+                    break;
+                case 86: // 醬油
+                    svgContent = `
+                        <path d="M38,85 L44,45 L46,28 L54,28 L56,45 L62,85 Z" fill="#1e1b4b" stroke="#0f172a" stroke-width="2.5"/>
+                        <rect x="44" y="20" width="12" height="8" rx="2" fill="#ef4444"/>
+                        <rect x="42" y="52" width="16" height="22" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+                        <text x="50" y="66" font-size="8" font-family="sans-serif" font-weight="bold" fill="#7c2d12" text-anchor="middle">醬</text>
+                    `;
+                    break;
+                case 87: // 白醋
+                    svgContent = `
+                        <path d="M38,85 L44,45 L46,28 L54,28 L56,45 L62,85 Z" fill="#f1f5f9" fill-opacity="0.8" stroke="#94a3b8" stroke-width="2"/>
+                        <rect x="44" y="20" width="12" height="8" rx="2" fill="#16a34a"/>
+                        <rect x="42" y="52" width="16" height="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+                        <text x="50" y="66" font-size="8" font-family="sans-serif" font-weight="bold" fill="#16a34a" text-anchor="middle">醋</text>
+                    `;
+                    break;
+                case 88: // 胡椒粉
+                    svgContent = `
+                        <rect x="35" y="32" width="30" height="48" rx="5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+                        <circle cx="50" cy="42" r="1.5" fill="#475569"/>
+                        <circle cx="45" cy="46" r="1.5" fill="#475569"/>
+                        <circle cx="55" cy="46" r="1.5" fill="#475569"/>
+                        <path d="M35,32 H65" stroke="#94a3b8" stroke-width="2"/>
+                        <circle cx="50" cy="62" r="6" fill="#475569"/>
+                    `;
+                    break;
+                case 89: // 砂糖
+                    svgContent = `
+                        <path d="M30,80 Q50,85 70,80 L74,48 Q50,52 26,48 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <ellipse cx="50" cy="48" rx="24" ry="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                        <path d="M42,42 L58,42" stroke="#94a3b8" stroke-width="2"/>
+                    `;
+                    break;
+                case 90: // 食用鹽
+                    svgContent = `
+                        <rect x="35" y="30" width="30" height="50" rx="3" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+                        <rect x="35" y="45" width="30" height="15" fill="#ffffff"/>
+                        <text x="50" y="56" font-size="9" font-family="sans-serif" font-weight="bold" fill="#1d4ed8" text-anchor="middle">SALT</text>
+                    `;
+                    break;
+                case 91: // 蜂蜜
+                    svgContent = `
+                        <path d="M34,80 C34,50 38,42 50,42 C62,42 66,50 66,80 Z" fill="#ca8a04" stroke="#854d0e" stroke-width="2"/>
+                        <ellipse cx="50" cy="42" rx="16" ry="6" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+                        <line x1="50" y1="42" x2="50" y2="12" stroke="#78350f" stroke-width="4"/>
+                        <circle cx="50" cy="12" r="5" fill="#fbbf24"/>
+                    `;
+                    break;
+                case 92: // 咖哩塊
+                    svgContent = `
+                        <polygon points="20,50 50,32 80,50 50,68" fill="#7c2d12" stroke="#431407" stroke-width="2"/>
+                        <line x1="50" y1="32" x2="50" y2="68" stroke="#431407" stroke-width="2"/>
+                        <line x1="35" y1="41" x2="65" y2="59" stroke="#431407" stroke-width="2"/>
+                    `;
+                    break;
+                case 93: // 味噌
+                    svgContent = `
+                        <polygon points="25,40 75,40 65,80 35,80" fill="#ca8a04" stroke="#854d0e" stroke-width="2"/>
+                        <ellipse cx="50" cy="40" rx="25" ry="10" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+                    `;
+                    break;
+                case 94: // 沙茶醬
+                    svgContent = `
+                        <rect x="32" y="32" width="36" height="52" rx="4" fill="#451a03" stroke="#1c1917" stroke-width="2.5"/>
+                        <rect x="32" y="48" width="36" height="20" fill="#ea580c"/>
+                        <text x="50" y="62" font-size="8" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">沙茶</text>
+                    `;
+                    break;
+                case 95: // 泡菜
+                    svgContent = `
+                        <circle cx="50" cy="55" r="28" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                        <path d="M30,45 Q50,30 70,45 M35,65 Q50,55 65,65" stroke="#b91c1c" stroke-width="3" fill="none"/>
+                        <circle cx="45" cy="50" r="1.5" fill="#7f1d1d"/>
+                        <circle cx="55" cy="60" r="1.5" fill="#7f1d1d"/>
+                    `;
+                    break;
+                case 96: // 筍乾 (高精緻重繪：極具特徵的台式/日式經典切片筍乾)
+                    svgContent = `
+                        <!-- 第一片筍片 (靠左、微轉，立體帶有竹節與縱向纖維條紋) -->
+                        <g transform="rotate(-12, 36, 50)">
+                            <rect x="25" y="24" width="23" height="52" rx="3" fill="#ca8a04" stroke="#78350f" stroke-width="2"/>
+                            <!-- 縱向筍乾纖維紋理 -->
+                            <path d="M29,30 V70 M34,27 V67 M39,29 V69 M44,31 V71" stroke="#854d0e" stroke-width="1" stroke-dasharray="5,2.5" fill="none"/>
+                            <!-- 經典竹節橫向凸起分隔線 -->
+                            <path d="M25,43 H48 M25,59 H48" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+                        </g>
+                        <!-- 第二片筍片 (疊在上方，偏右、顏色較鮮明，加強立體感與前後層次) -->
+                        <g transform="rotate(10, 56, 54)">
+                            <rect x="44" y="26" width="25" height="54" rx="3" fill="#f59e0b" stroke="#9a3412" stroke-width="2"/>
+                            <!-- 纖維理路 -->
+                            <path d="M49,32 V74 M54,30 V72 M59,32 V74 M64,34 V76 M68,36 V78" stroke="#b45309" stroke-width="1.2" stroke-dasharray="6,3" fill="none"/>
+                            <!-- 竹節分隔條紋 -->
+                            <path d="M44,46 H69 M44,62 H69" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                    `;
+                    break;
+                case 97: // 木耳
+                    svgContent = `
+                        <path d="M40,50 Q25,35 32,22 Q48,22 50,40 Z" fill="#1c1917" stroke="#0c0a09" stroke-width="1.5"/>
+                        <path d="M50,60 Q75,45 68,32 Q52,32 50,50 Z" fill="#292524" stroke="#0c0a09" stroke-width="1.5"/>
+                        <path d="M35,68 Q50,50 65,68 Q50,85 35,68 Z" fill="#1c1917" stroke="#0c0a09" stroke-width="1.5"/>
+                    `;
+                    break;
+                case 98: // 鹹蛋
+                    svgContent = `
+                        <ellipse cx="50" cy="50" rx="30" ry="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" transform="rotate(-15, 50, 50)"/>
+                        <circle cx="50" cy="50" r="12" fill="#ea580c" stroke="#c2410c" stroke-width="1.5" transform="rotate(-15, 50, 50)"/>
+                        <path d="M44,52 Q50,64 54,58" stroke="#ca8a04" stroke-width="2" fill="none"/>
+                    `;
+                    break;
+                case 99: // 皮蛋
+                    svgContent = `
+                        <ellipse cx="50" cy="50" rx="30" ry="22" fill="#0f172a" stroke="#1e293b" stroke-width="2" transform="rotate(-15, 50, 50)"/>
+                        <circle cx="50" cy="50" r="13" fill="#334155" stroke="#475569" stroke-width="1" transform="rotate(-15, 50, 50)"/>
+                        <circle cx="50" cy="50" r="8" fill="#1e293b" transform="rotate(-15, 50, 50)"/>
+                    `;
+                    break;
+                case 100: // 柴魚片 (精緻重繪：蓬鬆蜷曲且多層次、半透明質感的輕薄刨片)
+                    svgContent = `
+                        <!-- 底部最薄的半透明黃色柴魚刨片 -->
+                        <g transform="rotate(-12, 45, 45)">
+                            <path d="M22,48 C19,30 46,20 66,28 C82,34 84,52 69,56 C56,60 49,43 35,50 C25,56 23,63 22,48 Z" fill="#ca8a04" fill-opacity="0.28" stroke="#854d0e" stroke-width="1.5"/>
+                            <!-- 輕微木紋/刨絲紋細線 -->
+                            <path d="M29,38 C36,32 51,30 61,34 M39,46 C46,42 56,40 63,44" fill="none" stroke="#854d0e" stroke-width="1" stroke-dasharray="4,2" opacity="0.6"/>
+                        </g>
+
+                        <!-- 中層大朵蜷曲、帶有粉褐肉色的柴魚片 -->
+                        <g transform="rotate(10, 52, 63)">
+                            <path d="M30,68 C24,49 48,42 68,52 C85,60 74,78 58,74 C45,71 42,82 30,68 Z" fill="#fca5a5" fill-opacity="0.55" stroke="#b91c1c" stroke-width="1.5"/>
+                            <path d="M36,58 C44,52 56,54 64,60 M40,65 C48,60 58,62 66,66" fill="none" stroke="#be123c" stroke-width="1" stroke-dasharray="4,2" opacity="0.6"/>
+                        </g>
+
+                        <!-- 最上層小巧、輕盈飛舞的淡米色柴魚片 -->
+                        <g transform="rotate(-18, 58, 32)">
+                            <path d="M40,38 C35,18 70,12 80,30 C88,44 72,52 58,45 C48,40 50,28 40,38 Z" fill="#ffedd5" fill-opacity="0.65" stroke="#ca8a04" stroke-width="1.5"/>
+                            <path d="M48,28 C55,22 66,20 72,26 M52,36 C58,30 68,28 74,34" fill="none" stroke="#a16207" stroke-width="1" stroke-dasharray="4,2" opacity="0.6"/>
+                        </g>
+                    `;
+                    break;
+                default:
+                    svgContent = `<circle cx="50" cy="50" r="30" fill="#cbd5e1"/>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${svgContent}</svg>`;
+        }
+
+        // 狀態管理變數
+        let foods = [];
+        let currentCategory = 'all';
+        let currentSize = 'medium';
+        let gameModeActive = false;
+        
+        // 遊戲核心數據
+        let currentMission = {
+            targetPrice: 0,
+            targetCount: 0,
+            itemsRequired: []
+        };
+        let shoppingCart = [];
+
+        // 頁面加載完成時初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            // 拷貝初始列表，並為卡片生成 1~100 的隨機售價
+            foods = initialFoodsList.map(item => ({
+                ...item,
+                price: getRandomPrice(1, 100)
+            }));
+            
+            lucide.createIcons();
+            renderCards();
+        });
+
+        // 隨機數輔助器
+        function getRandomPrice(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 一鍵重設所有隨機定價
+        function randomizePrices() {
+            foods = foods.map(item => ({
+                ...item,
+                price: getRandomPrice(1, 100)
+            }));
+            renderCards();
+            showToast("已重置所有卡片定價為 $1 ~ $100 元隨機金額！");
+            
+            if (gameModeActive) {
+                generateNewMission();
+            }
+        }
+
+        // 核心渲染方法
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+
+            const searchTerm = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            let filtered = foods.filter(item => {
+                const matchesCat = currentCategory === 'all' || item.category === currentCategory;
+                const matchesSearch = item.name.includes(searchTerm) || item.eng.toLowerCase().includes(searchTerm);
+                return matchesCat && matchesSearch;
+            });
+
+            // 更新篩選數量統計
+            document.getElementById('filteredCountText').innerText = `已顯示 ${filtered.length}/${foods.length} 張`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-16 text-center text-slate-400">
+                        <i data-lucide="compass" class="w-12 h-12 mx-auto mb-4 opacity-55 animate-bounce"></i>
+                        <p class="font-bold text-lg">找不到相關的蔬果或配料</p>
+                        <p class="text-sm">試試別的關鍵字或切換分類標籤吧！</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                
+                // 設定不同分類卡片的主題色系
+                let themeBg, themeBorder, themeText, themeTagBg, themeGlowClass;
+                if (item.category === 'vegetable') {
+                    themeBg = 'bg-emerald-50/70 hover:bg-emerald-100/60';
+                    themeBorder = 'border-emerald-200';
+                    themeText = 'text-emerald-900';
+                    themeTagBg = 'bg-emerald-100 text-emerald-800';
+                    themeGlowClass = 'card-glow-veg';
+                } else if (item.category === 'fruit') {
+                    themeBg = 'bg-rose-50/70 hover:bg-rose-100/60';
+                    themeBorder = 'border-rose-200';
+                    themeText = 'text-rose-900';
+                    themeTagBg = 'bg-rose-100 text-rose-800';
+                    themeGlowClass = 'card-glow-fruit';
+                } else {
+                    themeBg = 'bg-amber-50/70 hover:bg-amber-100/60';
+                    themeBorder = 'border-amber-200';
+                    themeText = 'text-amber-900';
+                    themeTagBg = 'bg-amber-100 text-amber-800';
+                    themeGlowClass = 'card-glow-ing';
+                }
+
+                // 卡片尺寸大小控制
+                let heightStyle = 'h-60';
+                let graphicSize = 'w-24 h-24 sm:w-28 sm:h-28';
+                let fontSize = 'text-lg';
+                if (currentSize === 'small') {
+                    heightStyle = 'h-52';
+                    graphicSize = 'w-20 h-20 sm:w-24 sm:h-24';
+                    fontSize = 'text-base';
+                } else if (currentSize === 'large') {
+                    heightStyle = 'h-72';
+                    graphicSize = 'w-32 h-32 sm:w-36 sm:h-36';
+                    fontSize = 'text-2xl';
+                }
+
+                // 檢查是否已被加入遊戲購物車
+                const isInCart = shoppingCart.some(cartItem => cartItem.id === item.id);
+                const borderHighlight = isInCart ? 'border-indigo-600 ring-4 ring-indigo-100 shadow-lg' : themeBorder;
+
+                card.className = `card-item relative ${themeBg} ${borderHighlight} border-2 rounded-2xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between items-center text-center ${themeGlowClass} ${heightStyle}`;
+                card.onclick = () => onCardClicked(item);
+
+                // 辨識是自訂卡片(大於編號100)還是寫實 SVG 卡片
+                const isCustomCard = item.id > 100;
+                const visualGraphicMarkup = isCustomCard 
+                    ? `<span class="text-6xl select-none">${item.icon}</span>` 
+                    : `${getFoodSVG(item.id)}`;
+
+                card.innerHTML = `
+                    <!-- 頂部功能緞帶與編號 -->
+                    <div class="w-full flex justify-between items-center mb-1 no-print">
+                        <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${themeTagBg}">
+                            ${getCategoryName(item.category)}
+                        </span>
+                        ${isInCart ? `
+                            <span class="bg-indigo-600 text-white p-1 rounded-full text-xs">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            </span>
+                        ` : `
+                            <span class="text-[10px] text-slate-400 font-bold">#${item.id}</span>
+                        `}
+                    </div>
+
+                    <!-- 單一寫實 SVG / 繪圖圖案主區域 -->
+                    <div class="${graphicSize} flex items-center justify-center py-1 transform transition-transform hover:scale-110 duration-200">
+                        ${visualGraphicMarkup}
+                    </div>
+
+                    <!-- 文字與價格標籤區域 -->
+                    <div class="w-full mt-2">
+                        <h3 class="${fontSize} font-black ${themeText} tracking-wide leading-none">${item.name}</h3>
+                        <p class="text-[10px] text-slate-400 mt-1 tracking-wider uppercase font-medium truncate">${item.eng}</p>
+                        
+                        <!-- 價格貼紙標籤 (100元內) -->
+                        <div class="mt-2.5 flex justify-center">
+                            <div class="inline-flex items-center gap-1 bg-white border border-slate-200 shadow-sm px-3 py-1 rounded-full">
+                                <span class="text-xs text-red-500 font-bold">$</span>
+                                <span class="text-sm font-black text-slate-800 tracking-tight">${item.price}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // 卡片點擊事件
+        function onCardClicked(item) {
+            if (gameModeActive) {
+                toggleCartItem(item);
+            } else {
+                showToast(`您點選了 ${item.name}！售價為 $${item.price} 元。`);
+            }
+        }
+
+        // 切換分類
+        function setCategory(cat) {
+            currentCategory = cat;
+            
+            ['all', 'vegetable', 'fruit', 'ingredient'].forEach(c => {
+                const btn = document.getElementById(`cat-${c}`);
+                if (c === cat) {
+                    btn.className = "flex-1 py-2 text-xs font-bold rounded-xl bg-white text-slate-800 shadow-sm transition";
+                } else {
+                    btn.className = "flex-1 py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition";
+                }
+            });
+
+            renderCards();
+        }
+
+        // 轉換分類名稱為中文
+        function getCategoryName(cat) {
+            if (cat === 'vegetable') return '蔬菜';
+            if (cat === 'fruit') return '水果';
+            return '配料';
+        }
+
+        // 調整卡片尺寸
+        function changeCardSize() {
+            currentSize = document.getElementById('sizeSelector').value;
+            renderCards();
+        }
+
+        // --- 自訂新增卡片邏輯 ---
+        function openCustomCardModal() {
+            document.getElementById('customCardModal').classList.remove('hidden');
+        }
+
+        function closeCustomCardModal() {
+            document.getElementById('customCardModal').classList.add('hidden');
+            document.getElementById('customCardForm').reset();
+        }
+
+        function handleCustomCardSubmit(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('customName').value.trim();
+            const eng = document.getElementById('customEng').value.trim() || 'Custom Food';
+            const category = document.getElementById('customCat').value;
+            const icon = document.getElementById('customEmoji').value.trim() || '🥝';
+            const price = parseInt(document.getElementById('customPrice').value) || 50;
+
+            const newCard = {
+                id: foods.length + 1,
+                name,
+                eng,
+                category,
+                icon,
+                price
+            };
+
+            foods.unshift(newCard); // 加入最前面
+            renderCards();
+            closeCustomCardModal();
+            showToast(`成功新增自訂卡片: ${name}!`);
+        }
+
+        // --- 彈出提示模組 ---
+        function showToast(message) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').innerText = message;
+            toast.classList.remove('hidden');
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- 數學採購大作戰遊戲邏輯 ---
+        function toggleGameMode() {
+            gameModeActive = !gameModeActive;
+            const panel = document.getElementById('gamePanel');
+            const toggleBtn = document.getElementById('gameToggleBtn');
+
+            if (gameModeActive) {
+                panel.classList.remove('hidden');
+                toggleBtn.innerText = "關閉數學採購遊戲";
+                toggleBtn.className = "flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl font-medium shadow-sm transition";
+                generateNewMission();
+            } else {
+                panel.classList.add('hidden');
+                toggleBtn.innerText = "開啟數學採購遊戲";
+                toggleBtn.className = "flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium shadow-sm transition";
+                clearCart();
+            }
+            renderCards();
+        }
+
+        // 產生一道符合當前卡片價格的加法算術任務
+        function generateNewMission() {
+            const targetCount = getRandomPrice(2, 4); // 隨機 2~4 件食材
+            
+            let total = 0;
+            const shuffled = [...foods].sort(() => 0.5 - Math.random());
+            const targetItems = shuffled.slice(0, targetCount);
+            
+            targetItems.forEach(item => {
+                total += item.price;
+            });
+
+            currentMission = {
+                targetPrice: total,
+                targetCount: targetCount,
+                itemsRequired: targetItems
+            };
+
+            // 更新 UI 介面
+            document.getElementById('missionDesc').innerHTML = `
+                請用 <span class="text-indigo-600 font-extrabold text-xl">剛好 $${currentMission.targetPrice}</span> 元，
+                選購 <span class="text-indigo-600 font-extrabold text-xl">${currentMission.targetCount}</span> 種不同的食材
+            `;
+            document.getElementById('targetBudgetSpan').innerText = `/ $${currentMission.targetPrice}`;
+            document.getElementById('targetCountSpan').innerText = `/ ${currentMission.targetCount} 件`;
+            
+            clearCart();
+        }
+
+        // 切換購物車內商品
+        function toggleCartItem(item) {
+            const index = shoppingCart.findIndex(cartItem => cartItem.id === item.id);
+            if (index > -1) {
+                shoppingCart.splice(index, 1);
+            } else {
+                if (shoppingCart.length >= currentMission.targetCount) {
+                    showToast(`您的購物籃已滿（此次任務上限 ${currentMission.targetCount} 件）。`);
+                    return;
+                }
+                shoppingCart.push(item);
+            }
+            
+            updateCartUI();
+            renderCards(); 
+        }
+
+        // 更新購物車顯示狀態
+        function updateCartUI() {
+            const sum = shoppingCart.reduce((total, item) => total + item.price, 0);
+            const count = shoppingCart.length;
+
+            document.getElementById('cartSum').innerText = `$${sum}`;
+            document.getElementById('cartCount').innerText = count;
+
+            const budgetPercent = Math.min((sum / currentMission.targetPrice) * 100, 100);
+            const progress = document.getElementById('budgetProgress');
+            progress.style.width = `${budgetPercent}%`;
+            
+            // 根據預算與目標更新進度條顏色
+            if (sum > currentMission.targetPrice) {
+                progress.className = "bg-rose-500 h-full transition-all duration-300";
+            } else if (sum === currentMission.targetPrice && count === currentMission.targetCount) {
+                progress.className = "bg-emerald-500 h-full transition-all duration-300";
+            } else {
+                progress.className = "bg-indigo-600 h-full transition-all duration-300";
+            }
+
+            // 渲染購物籃中的食材標籤
+            const container = document.getElementById('cartItemsContainer');
+            container.innerHTML = '';
+            
+            if (shoppingCart.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400">目前沒有選擇食材...</span>`;
+            } else {
+                shoppingCart.forEach(item => {
+                    const chip = document.createElement('div');
+                    chip.className = "inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-2.5 py-1 text-xs font-bold";
+                    chip.innerHTML = `
+                        <span>${item.icon} ${item.name} ($${item.price})</span>
+                        <button onclick="event.stopPropagation(); toggleCartItem(${JSON.stringify(item).replace(/"/g, '&quot;')})" class="text-slate-400 hover:text-slate-600 focus:outline-none">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    container.appendChild(chip);
+                });
+                lucide.createIcons();
+            }
+
+            // 勝敗條件與狀態判斷
+            const statusAlert = document.getElementById('gameStatusAlert');
+            if (count === currentMission.targetCount && sum === currentMission.targetPrice) {
+                statusAlert.innerHTML = `
+                    <span class="text-emerald-600 font-bold flex items-center gap-1">
+                        <i data-lucide="party-popper" class="w-5 h-5"></i> 恭喜！完美達成採購任務！🎉
+                    </span>
+                `;
+                showToast("完美達成任務！你真是個加法算術大師！🌟");
+            } else if (sum > currentMission.targetPrice) {
+                statusAlert.innerHTML = `
+                    <span class="text-rose-600 font-bold flex items-center gap-1">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i> 預算超支了！多出了 $${sum - currentMission.targetPrice} 元。
+                    </span>
+                `;
+            } else if (count === currentMission.targetCount && sum < currentMission.targetPrice) {
+                statusAlert.innerHTML = `
+                    <span class="text-amber-600 font-bold flex items-center gap-1">
+                        <i data-lucide="trending-down" class="w-5 h-5"></i> 商品數量已滿，但金額不夠！還差 $${currentMission.targetPrice - sum} 元。
+                    </span>
+                `;
+            } else {
+                statusAlert.innerHTML = `
+                    <span class="text-indigo-600 font-medium flex items-center gap-1">
+                        <i data-lucide="calculator" class="w-4 h-4"></i> 還需要 ${currentMission.targetCount - count} 件商品，目前總計 $${sum} 元。
+                    </span>
+                `;
+            }
+        }
+
+        // 清空購物車
+        function clearCart() {
+            shoppingCart = [];
+            updateCartUI();
+            renderCards();
+        }
+
+        // 搜尋篩選器
+        function filterCards() {
+            renderCards();
+        }
+    </script>
+</body>
+</html>
